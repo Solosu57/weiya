@@ -39,13 +39,43 @@
     $('total').textContent = fmt(c.total);
   }
   function err(msg) { var e = $('err'); e.textContent = msg; show(e, !!msg); }
-  function copy(text, msg) {
-    var done = function (ok) {
-      document.querySelectorAll('.copyMsg').forEach(function (m) { m.textContent = ok ? msg : '無法自動複製，請長按文字自行複製'; });
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); });
-    else done(false);
+  // 複製：先用新版剪貼簿，不行就用舊方法（http、LINE 內建瀏覽器也能用），再不行就把文字選起來讓人長按
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text; ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px';
+    document.body.appendChild(ta);
+    var ok = false;
+    try {
+      ta.focus(); ta.select(); ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy');
+    } catch (e) { ok = false; }
+    document.body.removeChild(ta);
+    return ok;
   }
+  function selectEl(el) {
+    try { var r = document.createRange(); r.selectNodeContents(el); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e) {}
+  }
+  function copy(text, msg, btn, fallbackEl) {
+    var done = function (ok) {
+      document.querySelectorAll('.copyMsg').forEach(function (m) { m.textContent = ''; });
+      var box = btn ? btn.closest('#payBox, #copyBox, #refBox') : null;
+      var status = box ? box.querySelector('.copyMsg') : null;
+      if (status) status.textContent = ok ? msg : '請長按反白的文字，選「拷貝」';
+      if (btn) {
+        if (!btn.dataset.label) btn.dataset.label = btn.textContent;
+        btn.textContent = ok ? '已複製！' : '請手動複製';
+        clearTimeout(btn._t); btn._t = setTimeout(function () { btn.textContent = btn.dataset.label; }, 2000);
+      }
+      if (!ok && fallbackEl) selectEl(fallbackEl);
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(legacyCopy(text)); });
+    } else {
+      done(legacyCopy(text));
+    }
+  }
+
 
   document.querySelectorAll('.chips').forEach(function (grp) {
     var key = grp.getAttribute('data-group');
@@ -63,7 +93,7 @@
     });
   });
   document.querySelectorAll('[data-copy]').forEach(function (b) {
-    b.addEventListener('click', function () { copy(b.getAttribute('data-copy'), b.getAttribute('data-msg')); });
+    b.addEventListener('click', function () { copy(b.getAttribute('data-copy'), b.getAttribute('data-msg'), b, null); });
   });
   ['vendor', 'name', 'phone', 'email'].forEach(function (id) { $(id).addEventListener('input', function () { err(''); }); });
 
@@ -125,13 +155,13 @@
     $('copyStep').textContent = pay ? 'STEP 3　回報匯款' : '有問題歡迎私訊我們';
     $('copyHint').textContent = pay ? '按「一鍵複製」，貼到 LINE 私訊 NID 官方帳號，在最後一行填上你的匯款帳號後五碼再送出。' : '這是你的報名資料，需要修改請私訊 NID 官方帳號。';
     $('summary').textContent = summary;
-    $('copySummary').onclick = function () { copy(summary, pay ? '已複製！貼到 LINE，最後一行補上後五碼' : '已複製報名資料'); };
+    $('copySummary').onclick = function () { copy(summary, pay ? '已複製！貼到 LINE，最後一行補上後五碼' : '已複製報名資料', $('copySummary'), $('summary')); };
     var isMember = d.type === 'member';
     show($('refBox'), isMember);
     if (isMember) {
       var link = location.origin + location.pathname + '?ref=' + res.code;
       $('refLink').textContent = link;
-      $('copyRef').onclick = function () { copy(link, '已複製揪人連結'); };
+      $('copyRef').onclick = function () { copy(link, '已複製揪人連結，貼給朋友吧！', $('copyRef'), $('refLink')); };
       $('lineShare').href = 'https://line.me/R/share?text=' + encodeURIComponent('12/27 NID 高雄尾牙，一起來！從我的連結報名：' + link);
       $('recordLink').href = SCRIPT_URL + '?code=' + encodeURIComponent(res.code);
     }
