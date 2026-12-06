@@ -196,8 +196,8 @@ a{color:#111}a:hover{color:#000}
 <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap"><div style="background: #111; color: #F4C430; border-radius: 10px; padding: 5px"><div style="border: 2px solid #F4C430; border-radius: 6px; padding: 4px 14px; font-size: 15px; font-weight: 700; letter-spacing: 0.3em; white-space: nowrap">第六區</div></div><h2 class="h2" style="margin: 0; font-size: 40px; font-weight: 900">報名與繳費</h2><span style="flex: 1; min-width: 40px; border-top: 3px solid #111"></span></div>
 <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px">
 <div style="display: flex; gap: 12px; align-items: center; font-size: 18px"><b style="flex: none; width: 34px; height: 34px; border: 3px solid #111; border-radius: 50%; display: flex; align-items: center; justify-content: center">1</b><span>填寫報名表並送出</span></div>
-<div style="display: flex; gap: 12px; align-items: center; font-size: 18px"><b style="flex: none; width: 34px; height: 34px; border: 3px solid #111; border-radius: 50%; display: flex; align-items: center; justify-content: center">2</b><span>匯款，複製回報資料並填上後 5 碼</span></div>
-<div style="display: flex; gap: 12px; align-items: center; font-size: 18px"><b style="flex: none; width: 34px; height: 34px; border: 3px solid #111; border-radius: 50%; display: flex; align-items: center; justify-content: center">3</b><span>貼到 LINE 私訊 NID 官方帳號，<b>名額才算保留</b></span></div>
+<div style="display: flex; gap: 12px; align-items: center; font-size: 18px"><b style="flex: none; width: 34px; height: 34px; border: 3px solid #111; border-radius: 50%; display: flex; align-items: center; justify-content: center">2</b><span>依表單下方帳號匯款，填上帳號後 5 碼再送出</span></div>
+<div style="display: flex; gap: 12px; align-items: center; font-size: 18px"><b style="flex: none; width: 34px; height: 34px; border: 3px solid #111; border-radius: 50%; display: flex; align-items: center; justify-content: center">3</b><span>我們對完帳寄確認信，<b>名額才算保留</b></span></div>
 </div>
 <div id="form" style="border: 3px solid #111; background: #fff; padding: clamp(18px, 3vw, 32px); display: flex; flex-direction: column; gap: 26px; box-shadow: 8px 8px 0 #111; scroll-margin-top: 16px">
 <div id="step1" style="display: flex; flex-direction: column; gap: 26px">
@@ -220,6 +220,12 @@ a{color:#111}a:hover{color:#000}
 <div class="stepper" id="vegRow" hidden><span>攜伴吃素</span><button type="button" class="sbtn" data-step="vegGuests:-1" aria-label="減少吃素人數">−</button><b><span id="vegVal">0</span> 位</b><button type="button" class="sbtn dark" data-step="vegGuests:1" aria-label="增加吃素人數">＋</button></div></div>
 <label class="fld">備註<span style="font-size: 15px; font-weight: 400">有什麼想告訴我們的嗎？（選填）</span><textarea id="note" rows="3" maxlength="500" style="resize: vertical"></textarea></label>
 <div id="payBar" class="bar"><span id="breakdown" style="font-size: 16px"></span><b class="suprice" style="font-size: 30px">應付 NT$<span id="total"></span></b></div>
+<div id="payForm" style="border: 6px double #111; background: #FFFBEA; padding: 22px; display: flex; flex-direction: column; gap: 16px">
+<b style="font-size: 20px; line-height: 1.5">請先匯款，再填寫帳號後 5 碼後再送出報名</b>
+<div class="paygrid" style="display: grid; grid-template-columns: 70px 1fr; gap: 10px 16px; font-size: 18px; align-items: center"><span>戶名</span><b>江凱為</b><span>銀行</span><div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><b>822 中國信託銀行</b><button type="button" class="smallbtn" data-copy="822" data-msg="已複製銀行代碼 822">複製代碼</button></div><span>分行</span><b>瑞光分行</b><span>帳號</span><div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><b class="acct" style="font-size: 28px; letter-spacing: 0.04em; white-space: nowrap">7165-4022-7006</b><button type="button" class="smallbtn dark" data-copy="716540227006" data-msg="已複製帳號 716540227006">複製帳號</button></div></div>
+<span class="copyMsg" role="status" style="font-size: 15px; font-weight: 700; min-height: 20px"></span>
+<label class="fld"><span>匯款帳號後 5 碼 <b style="color: #C0392B">*</b></span><span style="font-size: 15px; font-weight: 400">填你「轉出的帳號」最後 5 碼，我們用來對帳</span><input id="formLast5" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="例：12345" style="font-size: 24px; font-weight: 900; letter-spacing: 0.2em; max-width: 220px"></label>
+</div>
 <div id="freeNote" hidden style="background: #FFF6CC; border: 2px solid #111; padding: 14px 18px; font-size: 17px; font-weight: 700">此身分免費參加，不用匯款</div>
 <p id="err" role="alert" hidden style="margin: 0; background: #111; color: #F4C430; padding: 12px 16px; font-size: 16px; font-weight: 700"></p>
 <button type="button" id="submitBtn" class="bigbtn" style="align-self: flex-start">送出報名</button>
@@ -231,6 +237,12 @@ a{color:#111}a:hover{color:#000}
 <div class="bar"><span id="breakdown2" style="font-size: 16px"></span><b class="suprice" style="font-size: 30px">應付 NT$<span id="total2"></span></b></div>
 <div class="paygrid" style="display: grid; grid-template-columns: 70px 1fr; gap: 10px 16px; font-size: 18px; align-items: center"><span>戶名</span><b>江凱為</b><span>銀行</span><div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><b>822 中國信託銀行</b><button type="button" class="smallbtn" data-copy="822" data-msg="已複製銀行代碼 822">複製代碼</button></div><span>分行</span><b>瑞光分行</b><span>帳號</span><div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap"><b class="acct" style="font-size: 28px; letter-spacing: 0.04em; white-space: nowrap">7165-4022-7006</b><button type="button" class="smallbtn dark" data-copy="716540227006" data-msg="已複製帳號 716540227006">複製帳號</button></div></div>
 <span class="copyMsg" role="status" style="font-size: 15px; font-weight: 700; min-height: 20px"></span>
+</div>
+<div id="reportBox" hidden style="border: 4px solid #111; background: #F4C430; padding: 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 6px 6px 0 #111">
+<b style="font-size: 15px; letter-spacing: 0.3em">STEP 3　回報匯款帳號後五碼</b>
+<p style="margin: 0; font-size: 17px; line-height: 1.7">匯完款，在這裡填上<b>你轉出的帳號</b>最後 5 碼，按送出就完成了，不用再私訊。<br>還沒匯款也沒關係，匯款資訊已經寄到你的 Email，之後點信裡的連結回來填就好。</p>
+<div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center"><input id="last5" inputmode="numeric" autocomplete="off" maxlength="5" placeholder="例：12345" aria-label="匯款帳號後五碼" style="width: 160px; font: inherit; font-size: 26px; font-weight: 900; letter-spacing: 0.2em; padding: 10px 14px; border: 3px solid #111; background: #fff"><button type="button" class="bigbtn" id="last5Btn" style="font-size: 20px; padding: 14px 26px">送出後五碼</button></div>
+<span id="last5Msg" role="status" style="font-size: 16px; font-weight: 900; min-height: 22px"></span>
 </div>
 <div id="mailBox" hidden style="border: 3px solid #111; padding: 22px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; background: #fff"><span class="seal" style="width: 60px; height: 60px; font-size: 28px">信</span><div style="flex: 1 1 240px"><b style="font-size: 20px">確認信已寄出，請檢查信箱</b><p style="margin: 6px 0 0; font-size: 16px; line-height: 1.7">寄件人是 nid@nidrc.com。沒看到的話，記得找一下「垃圾郵件」或「促銷內容」。</p></div></div>
 <div id="copyBox" style="border: 3px solid #111; padding: 22px; display: flex; flex-direction: column; gap: 14px; background: #fff">
@@ -247,7 +259,7 @@ a{color:#111}a:hover{color:#000}
 <span class="copyMsg" role="status" style="font-size: 15px; font-weight: 700"></span>
 <p style="margin: 0; font-size: 15px">確認匯款後，你也會收到一封附上揪人連結的確認信。</p>
 </div>
-<div style="border: 4px solid #111; background: #fff; padding: 20px 22px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; box-shadow: 6px 6px 0 #111"><span class="seal" style="width: 60px; height: 60px; font-size: 28px">衣</span><div style="flex: 1 1 240px"><b id="dressTitle" style="font-size: 15px; letter-spacing: 0.3em">穿著小提醒</b><p id="dress" style="margin: 6px 0 0; font-size: 19px; font-weight: 900; line-height: 1.6"></p></div></div>
+<div id="dressBox" style="border: 4px solid #111; background: #fff; padding: 20px 22px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; box-shadow: 6px 6px 0 #111"><span class="seal" style="width: 60px; height: 60px; font-size: 28px">衣</span><div style="flex: 1 1 240px"><b id="dressTitle" style="font-size: 15px; letter-spacing: 0.3em">穿著小提醒</b><p id="dress" style="margin: 6px 0 0; font-size: 19px; font-weight: 900; line-height: 1.6"></p></div></div>
 </div>
 </div>
 
@@ -285,6 +297,6 @@ a{color:#111}a:hover{color:#000}
 <a href="./" style="font-size: 16px; font-weight: 900">← 回到尾牙網站</a>
 </div>
 </div>
-<script src="app.js?v=20261206"></script>
+<script src="app.js?v=20261207b"></script>
 </body>
 </html>
