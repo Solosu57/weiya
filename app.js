@@ -2,7 +2,7 @@
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw35FKy968jHclI4fGAKfxZtcMgvyLfz6I-FZBcknXAySml0zT74fChsDoUfCFwgH0ZsA/exec';
   var LINE = 'https://page.line.me/eei8717i';
   var TYPE_LABEL = { member: 'NID Run Club 學員', vendor: 'NID 好夥伴合作廠商', coach: 'NID 教練團' };
-  var st = { type: 'member', klass: '', guest: 'no', guests: 1, diet: '', vegGuests: 0 };
+  var st = { type: 'member', season: '', klass: '', guest: 'no', guests: 1, diet: '', vegGuests: 0 };
   var $ = function (id) { return document.getElementById(id); };
   var ref = '';
   try { ref = (new URLSearchParams(location.search).get('ref') || '').trim().toUpperCase(); } catch (e) {}
@@ -12,9 +12,10 @@
   function fmt(n) { return n.toLocaleString('en-US'); }
   function calc() {
     var g = st.guest === 'yes' ? st.guests : 0;
-    var base = st.type === 'member' ? 490 : 0;
+    var off = st.season === 'off';
+    var base = st.type === 'member' ? (off ? 690 : 490) : 0;
     var parts = [];
-    if (base) parts.push('學員 490');
+    if (base) parts.push((off ? '非當季學員 ' : '當季學員 ') + base);
     if (g) parts.push('攜伴 690 × ' + g);
     return { g: g, total: base + 690 * g, text: parts.join(' ＋ ') };
   }
@@ -25,7 +26,8 @@
         b.setAttribute('aria-checked', String(st[key] === b.getAttribute('data-v')));
       });
     });
-    show($('grpClass'), st.type === 'member');
+    show($('grpSeason'), st.type === 'member');
+    show($('grpClass'), st.type === 'member' && st.season === 'cur');
     show($('grpVendor'), st.type === 'vendor');
     $('nameLabel').textContent = st.type === 'vendor' ? '出席人姓名' : '姓名';
     show($('guestRow'), st.guest === 'yes');
@@ -109,7 +111,8 @@
 
   function val(id) { return $(id).value.trim(); }
   function validate() {
-    if (st.type === 'member' && !st.klass) return '請選擇你的班級';
+    if (st.type === 'member' && !st.season) return '請選擇你是當季還是非當季學員';
+    if (st.type === 'member' && st.season === 'cur' && !st.klass) return '請選擇你的班級';
     if (st.type === 'vendor' && !val('vendor')) return '請填寫廠商名稱';
     if (!val('name')) return st.type === 'vendor' ? '請填寫出席人姓名' : '請填寫姓名';
     if (!/^[0-9+\-\s()]{8,20}$/.test(val('phone'))) return '請填寫正確的手機號碼';
@@ -121,7 +124,7 @@
   $('submitBtn').addEventListener('click', function () {
     var m = validate(); if (m) { err(m); return; }
     var c = calc();
-    var data = { type: st.type, klass: st.klass, vendor: val('vendor'), name: val('name'), phone: val('phone'), email: val('email'),
+    var data = { type: st.type, season: st.type === 'member' ? st.season : '', klass: st.type === 'member' && st.season === 'cur' ? st.klass : '', vendor: val('vendor'), name: val('name'), phone: val('phone'), email: val('email'),
       guests: c.g, diet: st.diet, vegGuests: c.g ? st.vegGuests : 0, note: val('note'), ref: ref };
     var btn = $('submitBtn'); btn.disabled = true; btn.textContent = '送出中…'; err('');
     fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(data) }).then(function (r) { return r.json(); }).then(function (res) {
@@ -136,8 +139,8 @@
   function done(d, c, res) {
     var pay = c.total > 0;
     var dietText = (d.diet === 'veg' ? '素食' : '葷食') + (c.g ? '；攜伴吃素 ' + d.vegGuests + ' 位' : '');
-    var lines = [pay ? '【NID 尾牙匯款回報】' : '【NID 尾牙報名】', '報名編號：' + res.code, '身分：' + TYPE_LABEL[d.type]];
-    if (d.type === 'member') lines.push('班級：' + d.klass);
+    var lines = [pay ? '【NID 尾牙匯款回報】' : '【NID 尾牙報名】', '報名編號：' + res.code, '身分：' + TYPE_LABEL[d.type] + (d.type === 'member' ? (d.season === 'off' ? '（非當季）' : '（當季）') : '')];
+    if (d.type === 'member' && d.season === 'cur') lines.push('班級：' + d.klass);
     if (d.type === 'vendor') lines.push('廠商名稱：' + d.vendor);
     lines.push((d.type === 'vendor' ? '出席人：' : '姓名：') + d.name, '手機：' + d.phone, 'Email：' + d.email,
       '攜伴：' + (c.g ? c.g + ' 位' : '無'), '飲食：' + dietText);
