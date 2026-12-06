@@ -36,6 +36,7 @@
     $('vegVal').textContent = st.vegGuests;
     var c = calc();
     show($('payBar'), c.total > 0);
+    show($('payForm'), c.total > 0);
     show($('freeNote'), c.total === 0);
     $('breakdown').textContent = c.text;
     $('total').textContent = fmt(c.total);
@@ -61,7 +62,7 @@
   function copy(text, msg, btn, fallbackEl) {
     var done = function (ok) {
       document.querySelectorAll('.copyMsg').forEach(function (m) { m.textContent = ''; });
-      var box = btn ? btn.closest('#payBox, #copyBox, #refBox, #recordView') : null;
+      var box = btn ? btn.closest('#payForm, #payBox, #copyBox, #refBox, #recordView') : null;
       var status = box ? box.querySelector('.copyMsg') : null;
       if (status) status.textContent = ok ? msg : '請長按反白的文字，選「拷貝」';
       if (btn) {
@@ -97,7 +98,8 @@
   document.querySelectorAll('[data-copy]').forEach(function (b) {
     b.addEventListener('click', function () { copy(b.getAttribute('data-copy'), b.getAttribute('data-msg'), b, null); });
   });
-  ['vendor', 'name', 'phone', 'email'].forEach(function (id) { $(id).addEventListener('input', function () { err(''); }); });
+  $('formLast5').addEventListener('input', function () { var e = $('formLast5'); e.value = e.value.replace(/\D/g, '').slice(0, 5); });
+  ['vendor', 'name', 'phone', 'email', 'formLast5'].forEach(function (id) { $(id).addEventListener('input', function () { err(''); }); });
 
   // 揪人橫幅
   if (ref) {
@@ -118,6 +120,7 @@
     if (!/^[0-9+\-\s()]{8,20}$/.test(val('phone'))) return '請填寫正確的手機號碼';
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email'))) return '請填寫正確的 Email';
     if (!st.diet) return '請選擇飲食需求';
+    if (calc().total > 0 && !/^\d{5}$/.test(val('formLast5'))) return '請先匯款，並填寫匯款帳號後 5 碼（5 位數字）';
     return '';
   }
 
@@ -125,7 +128,7 @@
     var m = validate(); if (m) { err(m); return; }
     var c = calc();
     var data = { type: st.type, season: st.type === 'member' ? st.season : '', klass: st.type === 'member' && st.season === 'cur' ? st.klass : '', vendor: val('vendor'), name: val('name'), phone: val('phone'), email: val('email'),
-      guests: c.g, diet: st.diet, vegGuests: c.g ? st.vegGuests : 0, note: val('note'), ref: ref };
+      guests: c.g, diet: st.diet, vegGuests: c.g ? st.vegGuests : 0, note: val('note'), ref: ref, last5: c.total > 0 ? val('formLast5') : '' };
     var btn = $('submitBtn'); btn.disabled = true; btn.textContent = '送出中…'; err('');
     fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(data) }).then(function (r) { return r.json(); }).then(function (res) {
       if (!res || !res.ok) throw new Error((res && res.error) || '送出失敗');
@@ -139,26 +142,27 @@
   function done(d, c, res) {
     var pay = c.total > 0;
     var dietText = (d.diet === 'veg' ? '素食' : '葷食') + (c.g ? '；攜伴吃素 ' + d.vegGuests + ' 位' : '');
-    var lines = [pay ? '【NID 尾牙匯款回報】' : '【NID 尾牙報名】', '報名編號：' + res.code, '身分：' + TYPE_LABEL[d.type] + (d.type === 'member' ? (d.season === 'off' ? '（非當季）' : '（當季）') : '')];
+    var lines = ['【NID 尾牙報名】', '報名編號：' + res.code, '身分：' + TYPE_LABEL[d.type] + (d.type === 'member' ? (d.season === 'off' ? '（非當季）' : '（當季）') : '')];
     if (d.type === 'member' && d.season === 'cur') lines.push('班級：' + d.klass);
     if (d.type === 'vendor') lines.push('廠商名稱：' + d.vendor);
     lines.push((d.type === 'vendor' ? '出席人：' : '姓名：') + d.name, '手機：' + d.phone, 'Email：' + d.email,
       '攜伴：' + (c.g ? c.g + ' 位' : '無'), '飲食：' + dietText);
     if (d.note) lines.push('備註：' + d.note);
     lines.push(pay ? '匯款金額：NT$' + fmt(c.total) : '費用：免費');
-    if (pay) lines.push('匯款帳號後五碼：');
+    if (pay) lines.push('匯款帳號後五碼：' + d.last5);
     var summary = lines.join('\n');
 
-    $('sentTitle').textContent = pay ? '報名送出！接著完成匯款' : '報名完成！';
-    $('sentSub').textContent = pay ? '照下面兩步完成，名額才算保留。確認匯款後會寄確認信到你的 Email。' : '12/27 見！報名資料已寄到你的 Email。';
+    $('sentTitle').textContent = pay ? '報名送出！' : '報名完成！';
+    $('sentSub').textContent = pay ? '報名和匯款資料都收到了！我們對完帳會寄確認信到你的 Email，名額才算保留。' : '12/27 見！報名資料已寄到你的 Email。';
     show($('mailBox'), !pay);
     show($('copyBox'), pay);
-    show($('payBox'), pay);
+    show($('payBox'), false);
+    show($('reportBox'), false);
     $('breakdown2').textContent = c.text; $('total2').textContent = fmt(c.total);
-    $('copyStep').textContent = pay ? 'STEP 3　回報匯款' : '有問題歡迎私訊我們';
-    $('copyHint').textContent = pay ? '按「一鍵複製」，貼到 LINE 私訊 NID 官方帳號，在最後一行填上你的匯款帳號後五碼再送出。' : '這是你的報名資料，需要修改請私訊 NID 官方帳號。';
+    $('copyStep').textContent = '你的報名資料';
+    $('copyHint').textContent = '需要修改資料或有任何問題，可以複製下面的內容私訊 NID 官方帳號。';
     $('summary').textContent = summary;
-    $('copySummary').onclick = function () { copy(summary, pay ? '已複製！貼到 LINE，最後一行補上後五碼' : '已複製報名資料', $('copySummary'), $('summary')); };
+    $('copySummary').onclick = function () { copy(summary, '已複製報名資料', $('copySummary'), $('summary')); };
     var isMember = d.type === 'member';
     show($('refBox'), isMember);
     if (isMember) {
@@ -172,6 +176,46 @@
     $('dress').textContent = d.type === 'coach' ? '當天請穿襯衫出席，大合照要帥一點！' : '這天換下跑衣，穿得帥帥、美美的來吧！教練們都會穿襯衫出席，一起拍一張好看的大合照。';
     show($('step1'), false); show($('step2'), true);
     $('form').scrollIntoView({ block: 'start' });
+  }
+
+  // 回報匯款帳號後五碼
+  function setupReport(code, done5) {
+    var inp = $('last5'), btn = $('last5Btn'), msg = $('last5Msg');
+    inp.value = done5 || ''; msg.textContent = done5 ? '已收到你回報的後五碼 ' + done5 + '，填錯的話可以改了再送出一次。' : '';
+    btn.disabled = false; btn.textContent = '送出後五碼';
+    inp.oninput = function () { inp.value = inp.value.replace(/\D/g, '').slice(0, 5); msg.textContent = ''; };
+    btn.onclick = function () {
+      var v = inp.value.trim();
+      if (!/^\d{5}$/.test(v)) { msg.textContent = '請填 5 位數字，是你「轉出的帳號」最後 5 碼'; inp.focus(); return; }
+      btn.disabled = true; btn.textContent = '送出中…'; msg.textContent = '';
+      fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'paid', code: code, last5: v }) }).then(function (r) { return r.json(); }).then(function (res) {
+        if (!res || !res.ok) throw new Error((res && res.error) || '送出失敗');
+        msg.textContent = res.confirmed ? '你的匯款已經確認過了，確認信已寄到你的 Email。' : '收到了！我們對完帳會寄確認信到你的 Email。';
+        btn.textContent = '已送出';
+      }).catch(function (e) {
+        msg.textContent = (e && e.message && e.message !== 'Failed to fetch' ? e.message : '送出失敗') + '，請再按一次，或私訊 NID 官方帳號。';
+        btn.disabled = false; btn.textContent = '送出後五碼';
+      });
+    };
+  }
+
+  // 匯款回報頁（?pay=報名編號，連結在匯款提醒信裡）
+  var payCode = '';
+  try { payCode = (new URLSearchParams(location.search).get('pay') || '').trim().toUpperCase(); } catch (e) {}
+  if (/^NID[A-Z0-9]{5}$/.test(payCode)) {
+    show($('step1'), false); show($('step2'), true);
+    ['mailBox', 'copyBox', 'refBox', 'payBox', 'reportBox', 'dressBox'].forEach(function (id) { show($(id), false); });
+    $('sentTitle').textContent = '讀取中…'; $('sentSub').textContent = '';
+    setTimeout(function () { $('form').scrollIntoView({ block: 'start' }); }, 0);
+    fetch(SCRIPT_URL + '?action=order&code=' + encodeURIComponent(payCode)).then(function (r) { return r.json(); }).then(function (o) {
+      if (!o || !o.ok) { $('sentTitle').textContent = '找不到這筆報名'; $('sentSub').textContent = '請確認連結是否完整，或私訊 NID 官方帳號。'; return; }
+      if (o.confirmed) { $('sentTitle').textContent = o.name + '，你的匯款已經確認了！'; $('sentSub').textContent = '確認信已寄到你的 Email，12/27 見！'; return; }
+      $('sentTitle').textContent = o.name + '，完成匯款後填上後五碼';
+      $('sentSub').textContent = '報名編號 ' + payCode + '。我們對完帳會寄確認信到你的 Email。';
+      $('breakdown2').textContent = '報名編號 ' + payCode; $('total2').textContent = fmt(Number(o.total) || 0);
+      show($('payBox'), true); show($('reportBox'), true);
+      setupReport(payCode, o.last5 || '');
+    }).catch(function () { $('sentTitle').textContent = '讀取失敗，請稍後再試'; });
   }
 
   // 商品圖放大
