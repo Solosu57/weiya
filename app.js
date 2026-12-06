@@ -59,7 +59,7 @@
   function copy(text, msg, btn, fallbackEl) {
     var done = function (ok) {
       document.querySelectorAll('.copyMsg').forEach(function (m) { m.textContent = ''; });
-      var box = btn ? btn.closest('#payBox, #copyBox, #refBox') : null;
+      var box = btn ? btn.closest('#payBox, #copyBox, #refBox, #recordView') : null;
       var status = box ? box.querySelector('.copyMsg') : null;
       if (status) status.textContent = ok ? msg : '請長按反白的文字，選「拷貝」';
       if (btn) {
@@ -163,7 +163,7 @@
       $('refLink').textContent = link;
       $('copyRef').onclick = function () { copy(link, '已複製揪人連結，貼給朋友吧！', $('copyRef'), $('refLink')); };
       $('lineShare').href = 'https://line.me/R/share?text=' + encodeURIComponent('12/27 NID 高雄尾牙，一起來！從我的連結報名：' + link);
-      $('recordLink').href = SCRIPT_URL + '?code=' + encodeURIComponent(res.code);
+      $('recordLink').href = location.origin + location.pathname + '?record=' + encodeURIComponent(res.code);
     }
     $('dressTitle').textContent = d.type === 'coach' ? '教練穿著提醒' : '穿著小提醒';
     $('dress').textContent = d.type === 'coach' ? '當天請穿襯衫出席，大合照要帥一點！' : '這天換下跑衣，穿得帥帥、美美的來吧！教練們都會穿襯衫出席，一起拍一張好看的大合照。';
@@ -177,6 +177,26 @@
   $('zoomClose').addEventListener('click', function () { show(zoom, false); });
   zoom.addEventListener('click', function (e) { if (e.target === zoom) show(zoom, false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') show(zoom, false); });
+
+  // 揪人紀錄頁（?record=報名編號）
+  var rec = '';
+  try { rec = (new URLSearchParams(location.search).get('record') || '').trim().toUpperCase(); } catch (e) {}
+  if (/^NID[A-Z0-9]{5}$/.test(rec)) {
+    show($('recordView'), true);
+    document.body.style.overflow = 'hidden';
+    fetch(SCRIPT_URL + '?action=record&code=' + encodeURIComponent(rec)).then(function (r) { return r.json(); }).then(function (d) {
+      if (!d || !d.ok) { $('recTitle').textContent = '找不到這個揪人紀錄'; show($('recBody'), false); return; }
+      $('recTitle').textContent = d.name + ' 的揪人紀錄';
+      $('recTotal').textContent = d.total;
+      var ul = $('recList'); ul.innerHTML = '';
+      if (!d.friends.length) { var li0 = document.createElement('li'); li0.textContent = '還沒有朋友完成報名，快把連結傳出去吧！'; ul.appendChild(li0); }
+      d.friends.forEach(function (f) { var li = document.createElement('li'); li.textContent = f.name + (f.guests ? '（＋攜伴 ' + f.guests + ' 位）' : ''); ul.appendChild(li); });
+      var link = location.origin + location.pathname + '?ref=' + rec;
+      $('recLink').textContent = link;
+      $('recCopy').onclick = function () { copy(link, '已複製揪人連結，貼給朋友吧！', $('recCopy'), $('recLink')); };
+      $('recShare').href = 'https://line.me/R/share?text=' + encodeURIComponent('12/27 NID 高雄尾牙，一起來！從我的連結報名：' + link);
+    }).catch(function () { $('recTitle').textContent = '讀取失敗，請稍後再試'; show($('recBody'), false); });
+  }
 
   render();
 })();
