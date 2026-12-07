@@ -176,7 +176,43 @@
     $('dress').textContent = d.type === 'coach' ? '當天請穿襯衫出席，大合照要帥一點！' : '這天換下跑衣，穿得帥帥、美美的來吧！教練們都會穿襯衫出席，一起拍一張好看的大合照。';
     show($('step1'), false); show($('step2'), true);
     $('form').scrollIntoView({ block: 'start' });
+    setTimeout(loadSeats, 800);
   }
+
+
+  // 名額看板（含攜伴，上限 60）
+  var SEAT_MAX = 60, seatShown = 0, seatFull = false;
+  (function () { var h = ''; for (var i = 0; i < SEAT_MAX; i++) h += '<i></i>'; $('seatDots').innerHTML = h; })();
+  function renderSeats(n) {
+    n = Math.max(0, Math.min(SEAT_MAX, Number(n) || 0));
+    var left = SEAT_MAX - n, num = $('seatNum'), tag = $('seatTag'), dots = $('seatDots').children;
+    var from = seatShown, start = null, dur = Math.min(1400, 40 * Math.abs(n - from) + 300);
+    function step(t) {
+      if (start === null) start = t;
+      var k = Math.min(1, (t - start) / dur), v = Math.round(from + (n - from) * (1 - Math.pow(1 - k, 3)));
+      num.textContent = v;
+      for (var i = 0; i < SEAT_MAX; i++) {
+        var on = i < v;
+        if (on && !dots[i].classList.contains('on')) dots[i].classList.add('on', 'pop');
+        if (!on) dots[i].classList.remove('on', 'pop');
+      }
+      if (k < 1) requestAnimationFrame(step); else { seatShown = n; num.classList.add('live'); }
+    }
+    requestAnimationFrame(step);
+    seatFull = left <= 0;
+    show(tag, left <= 20);
+    tag.textContent = seatFull ? '已額滿' : '剩 ' + left + ' 位・即將額滿';
+    $('seatMsg').textContent = seatFull ? '名額已滿，報名截止。想候補請私訊 NID 官方帳號。' : left <= 20 ? '場地最多只能容納 60 位（含攜伴），額滿就截止，要來的快報名！' : '場地最多只能容納 60 位（含攜伴），額滿就截止報名';
+    $('seatGo').textContent = seatFull ? '查看活動資訊 →' : '我要報名 →';
+    var btn = $('submitBtn');
+    if (seatFull && btn && !btn.disabled) { btn.disabled = true; btn.textContent = '名額已滿'; }
+  }
+  function loadSeats() {
+    fetch(SCRIPT_URL + '?action=count').then(function (r) { return r.json(); }).then(function (o) {
+      if (o && typeof o.count === 'number') renderSeats(o.count);
+    }).catch(function () { $('seatNum').textContent = '--'; });
+  }
+  loadSeats();
 
   // 回報匯款帳號後五碼
   function setupReport(code, done5) {
