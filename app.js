@@ -199,6 +199,7 @@
       if (k < 1) requestAnimationFrame(step); else { seatShown = n; num.classList.add('live'); }
     }
     requestAnimationFrame(step);
+    setTimeout(function () { if (seatShown !== n) { start = -1e9; step(0); } }, dur + 400);   // 動畫沒跑（背景分頁、部分 App 內瀏覽器）時直接顯示結果
     seatFull = left <= 0;
     show(tag, left <= 20);
     tag.textContent = seatFull ? '已額滿' : '剩 ' + left + ' 位・即將額滿';
